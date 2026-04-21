@@ -28,11 +28,12 @@ public:
 
     std::string genMove(int color) {
     std::vector<int> moves = board.getLegalMoves(color); 
-    
+    std::vector<int> no_eye_moves;
+    for (const auto & move : moves) if (!board.isEye(move, color)) no_eye_moves.push_back(move);
     if (moves.empty()) {
         return "PASS";
     }
-    int bestMoveIndex = moves[0];
+    int bestMoveIndex = no_eye_moves[0];
     // Výpočet souřadnic
     if (bestMoveIndex == -1) return "PASS";
     int row = bestMoveIndex / 9;
