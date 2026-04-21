@@ -47,7 +47,7 @@ struct Node{
         return child;
     }
 
-    Node* getBestUCBChild(float exploration_constant = 1.41f) const {
+    Node* getBestUCBChild(float exploration_constant = 0.8f) const {
         Node* best_child = nullptr;
         float best_score = -std::numeric_limits<float>::infinity();
 
@@ -72,26 +72,53 @@ struct Node{
 
 class Engine {
 private:
+    Node * root;
     Board board;
     std::mt19937 rng;
+
+    void advanceTree(int played_move) {
+        if (root == nullptr) return;
+
+        Node* new_root = nullptr;
+        
+        for (auto it = root->children.begin(); it != root->children.end(); ++it) {
+            if ((*it)->move == played_move) {
+                new_root = *it;
+                root->children.erase(it); 
+                break;
+            }
+        }
+        delete root;
+
+        if (new_root != nullptr) {
+            root = new_root;
+            root->parent = nullptr; 
+        } else root = nullptr;
+    }
 public:
-    Engine() : board() 
+    Engine() : root(nullptr) , board() 
     {
         std::random_device rd;
         rng = std::mt19937(rd());
     }
+    ~Engine(){
+        delete root;
+    }
 
     void clearBoard() {
         board = Board();
+        delete root;
+        root = nullptr;
     }
 
 
 
     bool play(int color, int row, int col) {
-        if (row == -1 && col == -1) {
-        return board.makeMove(-1, color);
-        }
-        return board.makeMove(9 * row + col, color);
+        int move_index = (row == -1 && col == -1) ? -1 : (9 * row + col);
+
+        bool success = board.makeMove(move_index, color);
+        if (success) advanceTree(move_index);
+        return success;
     }
 
 int playRandomRollout(Board simulation_board, int current_color) {
@@ -150,8 +177,10 @@ int playRandomRollout(Board simulation_board, int current_color) {
     }
 
     int MCTS(Board actual_board, int color, int iter_count){
-        std::vector<int> initial_moves = actual_board.getNonEyeMoves(color);
-        Node * root = new Node(-1, -color, initial_moves);
+        if (root == nullptr) {
+            std::vector<int> initial_moves = actual_board.getNonEyeMoves(color);
+            root = new Node(-1, -color, initial_moves);
+        }
 
         for (int i = 0; i < iter_count; i++){
             Node *current = root;
@@ -178,10 +207,10 @@ int playRandomRollout(Board simulation_board, int current_color) {
             while (current != nullptr){ 
                 current->visits += 1;
                 
-                if (current->color == result_color) {
+                if (result_color == 0) {
+                    current->wins += 0.5f;
+                } else if (current->color == result_color) {
                     current->wins += 1.0f;
-                } else if (current->color == -result_color) {
-                    current->wins -= 1.0f;
                 }
                 
                 current = current->parent;
@@ -196,15 +225,26 @@ int playRandomRollout(Board simulation_board, int current_color) {
                 best_move = child->move;
             }
         }
-
-        delete root; 
         return best_move;
     }
 
     std::string genMove(int color) {
-        int bestMoveIndex = MCTS(board, color, 40'000);
+        int bestMoveIndex = -1;
         
-        if (bestMoveIndex == -1) return "PASS";
+        std::vector<int> possible_moves = board.getNonEyeMoves(color);
+
+
+        if (possible_moves.size() == 1) {
+            bestMoveIndex = possible_moves[0];
+        } 
+        else {
+            bestMoveIndex = MCTS(board, color, 300'000);  
+        }
+        
+        if (bestMoveIndex == -1) {
+            advanceTree(-1);
+            return "PASS";
+        }
         
         int row = bestMoveIndex / 9;
         int col = bestMoveIndex % 9;
@@ -214,6 +254,7 @@ int playRandomRollout(Board simulation_board, int current_color) {
 
         std::string coord = colChar + std::to_string(row + 1);
         board.makeMove(bestMoveIndex, color);
+        advanceTree(bestMoveIndex);
         
         return coord;
     }
