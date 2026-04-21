@@ -15,6 +15,9 @@ public:
     }
 
     bool play(int color, int row, int col) {
+        if (row == -1 && col == -1) {
+        return board.makeMove(-1, color);
+        }
         return board.makeMove(9 * row + col, color);
     }
 
@@ -27,10 +30,11 @@ public:
     std::vector<int> moves = board.getLegalMoves(color); 
     
     if (moves.empty()) {
-        return "pass";
+        return "PASS";
     }
     int bestMoveIndex = moves[0];
     // Výpočet souřadnic
+    if (bestMoveIndex == -1) return "PASS";
     int row = bestMoveIndex / 9;
     int col = bestMoveIndex % 9;
 
