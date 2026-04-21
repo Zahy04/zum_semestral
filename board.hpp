@@ -5,9 +5,10 @@
 #include <cstring>
 #include <stdexcept>
 
+
 class Board {
 public:
-    static constexpr int SIZE = 9;
+    static constexpr int SIZE = 9; 
     static constexpr int AREA = 81;
     static constexpr int PASS_MOVE = -1;
 
