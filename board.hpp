@@ -278,7 +278,7 @@ public:
         return no_eye_moves;
     }
 
-    float eval(int8_t current_player) const {
+    float eval(int8_t current_player = 1) const {
         float score = 0.0f;
         const float STONE_WEIGHT = 10.0f;
         const float TERRITORY_WEIGHT = 2.0f; 

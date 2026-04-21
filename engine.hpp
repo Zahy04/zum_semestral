@@ -97,7 +97,7 @@ public:
 int playRandomRollout(Board simulation_board, int current_color) {
         int passes = 0;
         int moves_played = 0;
-        const int MAX_MOVES = 150;
+        const int MAX_MOVES = 20;
 
         std::uniform_int_distribution<int> dist(0, 80);
 
@@ -140,10 +140,7 @@ int playRandomRollout(Board simulation_board, int current_color) {
             current_color = -current_color;
             moves_played++;
         }
-
-  
-        float final_score = simulation_board.getScore(); 
-        
+        float final_score = simulation_board.eval();
 
         final_score -= 6.5;
 
@@ -158,7 +155,7 @@ int playRandomRollout(Board simulation_board, int current_color) {
 
         for (int i = 0; i < iter_count; i++){
             Node *current = root;
-            Board simulation_board = board;
+            Board simulation_board = actual_board;
 
             // 1. SELECTION
             while(current->isExpanded() && !current->children.empty()){
