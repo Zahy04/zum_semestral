@@ -319,4 +319,6 @@ public:
 
         return (current_player == BLACK) ? score : -score;
     }
+
+    bool isEmpty(int index) const { return board[index] == EMPTY; }
 };

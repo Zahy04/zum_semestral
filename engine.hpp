@@ -7,6 +7,69 @@
 #include <algorithm>
 #include "board.hpp"
 
+
+struct Node{
+    int move;
+    int color;
+    std::vector<int> untried_moves;
+    Node * parent;
+    std::vector<Node*> children;
+
+    int visits;
+    double wins;
+
+    Node(int m , int c, std::vector<int> possible_moves, Node * p = nullptr): 
+        move(m), color(c), untried_moves(possible_moves),  parent(p), visits(0), wins(0.0){}
+
+    ~Node() {
+        for (Node* child : children) {
+            delete child;
+        }
+    }    
+    
+    bool isExpanded() const {
+        return untried_moves.empty();
+    }
+
+
+    Node* expand(Board& current_board_state, int next_player_color) {
+        int move_to_try = untried_moves.back();
+        untried_moves.pop_back();
+
+        Board next_board = current_board_state;
+        next_board.makeMove(move_to_try, next_player_color);
+     
+        std::vector<int> next_legal_moves = next_board.getNonEyeMoves(-next_player_color);
+
+        Node* child = new Node(move_to_try, next_player_color, next_legal_moves, this);
+        children.push_back(child);
+
+        return child;
+    }
+
+    Node* getBestUCBChild(float exploration_constant = 1.41f) const {
+        Node* best_child = nullptr;
+        float best_score = -std::numeric_limits<float>::infinity();
+
+        for (Node* child : children) {
+
+            if (child->visits == 0) return child;
+
+            float win_rate = child->wins / child->visits;
+            float exploration_term = exploration_constant * std::sqrt(std::log(this->visits) / child->visits);
+            
+            float ucb_score = win_rate + exploration_term;
+
+            if (ucb_score > best_score) {
+                best_score = ucb_score;
+                best_child = child;
+            }
+        }
+        return best_child;
+    }
+};
+
+
 class Engine {
 private:
     Board board;
@@ -31,70 +94,118 @@ public:
         return board.makeMove(9 * row + col, color);
     }
 
-    double minimax(Board node, int depth, bool isMaximizingPlayer, double alpha, double beta, int current_turn_color, int engine_color) {
-        if (depth == 3) return node.eval(engine_color);
-        
-        if (isMaximizingPlayer) {
-            double best_val = -std::numeric_limits<double>::infinity();
-            std::vector<int> next_moves = node.getNonEyeMoves(current_turn_color);
+int playRandomRollout(Board simulation_board, int current_color) {
+        int passes = 0;
+        int moves_played = 0;
+        const int MAX_MOVES = 150;
 
-            for (const auto& move : next_moves) {
+        std::uniform_int_distribution<int> dist(0, 80);
 
-                Board board_copy = node;
-                board_copy.makeMove(move, current_turn_color);
+        while (passes < 2 && moves_played < MAX_MOVES) {
+            int chosen_move = -1;
+
+
+            for (int i = 0; i < 15; ++i) {
+                int rand_idx = dist(rng);
                 
-                double val = minimax(board_copy, depth + 1, false, alpha, beta, -current_turn_color, engine_color);
 
-                if (val > best_val) best_val = val;
-                
-                alpha = std::max(alpha, best_val);
-                if (beta <= alpha) break;
+                if (simulation_board.isEmpty(rand_idx) && 
+                    !simulation_board.isEye(rand_idx, current_color) && 
+                    simulation_board.isLegal(rand_idx, current_color)) {
+                    
+                    chosen_move = rand_idx;
+                    break;
+                }
             }
-            return best_val;
-        } 
-        else {
-            double best_val = std::numeric_limits<double>::infinity();
-            std::vector<int> next_moves = node.getNonEyeMoves(current_turn_color);
-            for (const auto& move : next_moves) {
-                Board board_copy = node;
-                board_copy.makeMove(move, current_turn_color);
-                
-                double val = minimax(board_copy, depth + 1, true, alpha, beta, -current_turn_color, engine_color);
-                
-                if (val < best_val) best_val = val;
-                
-                beta = std::min(beta, best_val);
-                if (beta <= alpha) break;
 
+            if (chosen_move == -1) {
+                for (int i = 0; i < 81; ++i) {
+                    if (simulation_board.isEmpty(i) && 
+                        !simulation_board.isEye(i, current_color) && 
+                        simulation_board.isLegal(i, current_color)) {
+                        
+                        chosen_move = i;
+                        break;
+                    }
+                }
             }
-            return best_val;
+
+            if (chosen_move == -1) {
+                passes++;
+            } else {
+                passes = 0;
+            }
+
+            simulation_board.makeMove(chosen_move, current_color);
+            current_color = -current_color;
+            moves_played++;
         }
+
+  
+        float final_score = simulation_board.getScore(); 
+        
+
+        final_score -= 6.5;
+
+        if (final_score > 0) return 1;
+        if (final_score < 0) return -1;
+        return 0;
+    }
+
+    int MCTS(Board actual_board, int color, int iter_count){
+        std::vector<int> initial_moves = actual_board.getNonEyeMoves(color);
+        Node * root = new Node(-1, -color, initial_moves);
+
+        for (int i = 0; i < iter_count; i++){
+            Node *current = root;
+            Board simulation_board = board;
+
+            // 1. SELECTION
+            while(current->isExpanded() && !current->children.empty()){
+                current = current->getBestUCBChild();
+                simulation_board.makeMove(current->move, current->color);
+            }
+
+            // 2. EXPANSION
+            if (!current->isExpanded()){
+                int nextcolor = -current->color;
+                current = current->expand(simulation_board, nextcolor); 
+                simulation_board.makeMove(current->move, current->color);
+            }
+
+            // 3. SIMULATION
+
+            int result_color = playRandomRollout(simulation_board, -current->color);
+
+            // 4. BACK PROPAGATION
+            while (current != nullptr){ 
+                current->visits += 1;
+                
+                if (current->color == result_color) {
+                    current->wins += 1.0f;
+                } else if (current->color == -result_color) {
+                    current->wins -= 1.0f;
+                }
+                
+                current = current->parent;
+            }
+        }
+
+        int best_move = -1;
+        int most_visits = -1;
+        for (const auto & child : root->children){
+            if (child->visits > most_visits){
+                most_visits = child->visits;
+                best_move = child->move;
+            }
+        }
+
+        delete root; 
+        return best_move;
     }
 
     std::string genMove(int color) {
-        std::vector<int> no_eye_moves = board.getNonEyeMoves(color);
-        int bestMoveIndex = -1;
-        double bestEval = -std::numeric_limits<double>::infinity();
-
-        for (const auto& move : no_eye_moves) {
-            Board board_copy = board;
-            board_copy.makeMove(move, color);
-            
-            double new_eval = minimax(
-                board_copy, 
-                0, 
-                false, 
-                -std::numeric_limits<double>::infinity(), 
-                std::numeric_limits<double>::infinity(), 
-                -color,
-                color 
-            );
-            
-            if (new_eval > bestEval) {
-                bestEval = new_eval;
-                bestMoveIndex = move;
-            }
-        }
+        int bestMoveIndex = MCTS(board, color, 40'000);
         
         if (bestMoveIndex == -1) return "PASS";
         
