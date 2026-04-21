@@ -233,4 +233,41 @@ public:
         }
         return tensor;
     }
+
+    bool isEye(int move, int8_t player) const {
+        if (move == PASS_MOVE || board[move] != EMPTY) return false;
+
+        int x = move % SIZE;
+        int y = move / SIZE;
+
+        for (int neighbor : getNeighbors(move)) {
+            if (board[neighbor] != player) return false;
+        }
+
+        int opponent_diagonals = 0;
+        int off_board_edges = 0;
+
+        if (x == 0 || x == SIZE - 1) off_board_edges++;
+        if (y == 0 || y == SIZE - 1) off_board_edges++;
+
+        int dx[] = {-1, 1, -1, 1};
+        int dy[] = {-1, -1, 1, 1};
+
+        for (int i = 0; i < 4; ++i) {
+            int nx = x + dx[i];
+            int ny = y + dy[i];
+            
+            if (nx >= 0 && nx < SIZE && ny >= 0 && ny < SIZE) {
+                if (board[ny * SIZE + nx] == -player) {
+                    opponent_diagonals++;
+                }
+            }
+        }
+
+        if (off_board_edges > 0) {
+            return opponent_diagonals == 0;
+        } else {
+            return opponent_diagonals <= 1;
+        }
+    }
 };
