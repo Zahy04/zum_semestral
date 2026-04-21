@@ -33,8 +33,9 @@ public:
 
     std::string genMove(int color) {
     std::vector<int> moves = board.getLegalMoves(color); 
-    
-    std::uniform_int_distribution<int> dist(0, moves.size() - 1);
+    std::vector<int> no_eye_moves;
+    for (const auto & move : moves) if (!board.isEye(move, color)) no_eye_moves.push_back(move);
+    std::uniform_int_distribution<int> dist(0, no_eye_moves.size() - 1);
     int random_index = dist(rng);
     if (random_index == int(moves.size() - 1)) return "PASS";
     int bestMoveIndex = moves[random_index];
