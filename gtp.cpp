@@ -79,7 +79,7 @@ void Gtp::loop() {
 
             int c_color = (toupper(color_str[0]) == 'B') ? 1 : -1; 
             
-            if (vertex == "PASS") {
+            if (vertex == "PASS" || vertex == "pass") {
                 if (engine.play(c_color, -1, -1)) cout << ok_prefix << "\n\n";
                 else cout << err_prefix << "illegal move\n\n";
             } else {

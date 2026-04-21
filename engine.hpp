@@ -1,20 +1,28 @@
 #pragma once
 #include <string>
 #include <vector>
+#include <random>
 #include "board.hpp"
 
 class Engine {
 private:
     Board board;
-
+    std::mt19937 rng;
 public:
-    Engine() : board() {}
+    Engine() : board() 
+    {
+        std::random_device rd;
+        rng = std::mt19937(rd());
+    }
 
     void clearBoard() {
         board = Board();
     }
 
     bool play(int color, int row, int col) {
+        if (row == -1 && col == -1) {
+        return board.makeMove(-1, color);
+        }
         return board.makeMove(9 * row + col, color);
     }
 
@@ -26,11 +34,11 @@ public:
     std::string genMove(int color) {
     std::vector<int> moves = board.getLegalMoves(color); 
     
-    if (moves.empty()) {
-        return "pass";
-    }
-    int bestMoveIndex = moves[0];
-    // Výpočet souřadnic
+    std::uniform_int_distribution<int> dist(0, moves.size() - 1);
+    int random_index = dist(rng);
+    if (random_index == int(moves.size() - 1)) return "PASS";
+    int bestMoveIndex = moves[random_index];
+    
     int row = bestMoveIndex / 9;
     int col = bestMoveIndex % 9;
 
