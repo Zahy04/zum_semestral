@@ -2,6 +2,9 @@
 #include <string>
 #include <vector>
 #include <random>
+#include <limits>
+#include <map>
+#include <algorithm>
 #include "board.hpp"
 
 class Engine {
@@ -19,6 +22,8 @@ public:
         board = Board();
     }
 
+
+
     bool play(int color, int row, int col) {
         if (row == -1 && col == -1) {
         return board.makeMove(-1, color);
@@ -26,29 +31,82 @@ public:
         return board.makeMove(9 * row + col, color);
     }
 
-    double eval(const Board& test_board, int my_color) {
-        double score = test_board.getScore();
-        return my_color == 1 ? score : -score ; 
+    double minimax(Board node, int depth, bool isMaximizingPlayer, double alpha, double beta, int current_turn_color, int engine_color) {
+        if (depth == 3) return node.eval(engine_color);
+        
+        if (isMaximizingPlayer) {
+            double best_val = -std::numeric_limits<double>::infinity();
+            std::vector<int> next_moves = node.getNonEyeMoves(current_turn_color);
+
+            for (const auto& move : next_moves) {
+
+                Board board_copy = node;
+                board_copy.makeMove(move, current_turn_color);
+                
+                double val = minimax(board_copy, depth + 1, false, alpha, beta, -current_turn_color, engine_color);
+
+                if (val > best_val) best_val = val;
+                
+                alpha = std::max(alpha, best_val);
+                if (beta <= alpha) break;
+            }
+            return best_val;
+        } 
+        else {
+            double best_val = std::numeric_limits<double>::infinity();
+            std::vector<int> next_moves = node.getNonEyeMoves(current_turn_color);
+            for (const auto& move : next_moves) {
+                Board board_copy = node;
+                board_copy.makeMove(move, current_turn_color);
+                
+                double val = minimax(board_copy, depth + 1, true, alpha, beta, -current_turn_color, engine_color);
+                
+                if (val < best_val) best_val = val;
+                
+                beta = std::min(beta, best_val);
+                if (beta <= alpha) break;
+
+            }
+            return best_val;
+        }
     }
 
     std::string genMove(int color) {
-    std::vector<int> moves = board.getLegalMoves(color); 
-    std::vector<int> no_eye_moves;
-    for (const auto & move : moves) if (!board.isEye(move, color)) no_eye_moves.push_back(move);
-    std::uniform_int_distribution<int> dist(0, no_eye_moves.size() - 1);
-    int random_index = dist(rng);
-    if (random_index == int(moves.size() - 1)) return "PASS";
-    int bestMoveIndex = moves[random_index];
-    
-    int row = bestMoveIndex / 9;
-    int col = bestMoveIndex % 9;
+        std::vector<int> no_eye_moves = board.getNonEyeMoves(color);
+        int bestMoveIndex = -1;
+        double bestEval = -std::numeric_limits<double>::infinity();
 
-    char colChar = static_cast<char>('A' + col);
-    
-    if (colChar >= 'I') colChar++; 
+        for (const auto& move : no_eye_moves) {
+            Board board_copy = board;
+            board_copy.makeMove(move, color);
+            
+            double new_eval = minimax(
+                board_copy, 
+                0, 
+                false, 
+                -std::numeric_limits<double>::infinity(), 
+                std::numeric_limits<double>::infinity(), 
+                -color,
+                color 
+            );
+            
+            if (new_eval > bestEval) {
+                bestEval = new_eval;
+                bestMoveIndex = move;
+            }
+        }
+        
+        if (bestMoveIndex == -1) return "PASS";
+        
+        int row = bestMoveIndex / 9;
+        int col = bestMoveIndex % 9;
 
-    std::string coord = colChar + std::to_string(row + 1);
-    board.makeMove(bestMoveIndex, color);
-    return coord;
-}
+        char colChar = static_cast<char>('A' + col);
+        if (colChar >= 'I') colChar++; 
+
+        std::string coord = colChar + std::to_string(row + 1);
+        board.makeMove(bestMoveIndex, color);
+        
+        return coord;
+    }
 };

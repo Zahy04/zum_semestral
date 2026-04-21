@@ -270,4 +270,53 @@ public:
             return opponent_diagonals <= 1;
         }
     }
+
+    std::vector<int> getNonEyeMoves(int color){
+        std::vector<int> moves = getLegalMoves(color); 
+        std::vector<int> no_eye_moves;
+        for (const auto & move : moves) if (!isEye(move, color)) no_eye_moves.push_back(move);
+        return no_eye_moves;
+    }
+
+    float eval(int8_t current_player) const {
+        float score = 0.0f;
+        const float STONE_WEIGHT = 10.0f;
+        const float TERRITORY_WEIGHT = 2.0f; 
+        const float LIBERTY_WEIGHT = 0.5f;  
+
+        for (int i = 0; i < AREA; ++i) {
+            if (board[i] == BLACK) {
+                score += STONE_WEIGHT;
+            } 
+            else if (board[i] == WHITE) {
+                score -= STONE_WEIGHT;
+            } 
+            else { 
+                int black_neighbors = 0;
+                int white_neighbors = 0;
+
+                for (int n : getNeighbors(i)) {
+                    if (board[n] == BLACK) {
+                        black_neighbors++;
+                    } else if (board[n] == WHITE) {
+                        white_neighbors++;
+                    }
+                }
+
+                if (black_neighbors > 0 && white_neighbors == 0) {
+                    score += TERRITORY_WEIGHT;
+                } else if (white_neighbors > 0 && black_neighbors == 0) {
+                    score -= TERRITORY_WEIGHT;
+                }
+
+                score += (black_neighbors * LIBERTY_WEIGHT);
+                score -= (white_neighbors * LIBERTY_WEIGHT);
+            }
+        }
+
+        score += (captured_white * STONE_WEIGHT);
+        score -= (captured_black * STONE_WEIGHT);
+
+        return (current_player == BLACK) ? score : -score;
+    }
 };

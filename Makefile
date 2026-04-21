@@ -1,5 +1,5 @@
 # Název výsledného programu
-TARGET = engines/minmax.exe
+TARGET = engines/minmaxd3.exe
 
 # Kompilátor a příznaky
 CXX = x86_64-w64-mingw32-g++
