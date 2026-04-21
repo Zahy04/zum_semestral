@@ -1,5 +1,5 @@
 # Název výsledného programu
-TARGET = engines/randomMove2.exe
+TARGET = engines/minmax.exe
 
 # Kompilátor a příznaky
 CXX = x86_64-w64-mingw32-g++
