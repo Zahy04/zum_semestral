@@ -24,37 +24,8 @@ private:
 
     bool isValid(int index) const { return index >= 0 && index < AREA; }
     
-    std::vector<int> getNeighbors(int index) const {
-        std::vector<int> neighbors;
-        neighbors.reserve(4);
-        int x = index % SIZE;
-        int y = index / SIZE;
-        if (x > 0) neighbors.push_back(index - 1);
-        if (x < SIZE - 1) neighbors.push_back(index + 1);
-        if (y > 0) neighbors.push_back(index - SIZE);
-        if (y < SIZE - 1) neighbors.push_back(index + SIZE);
-        return neighbors;
-    }
 
-    // Pomocná metoda pro hledání svobod a spojených kamenů (Flood-fill) BFS
-    bool hasLiberties(int start_index, int8_t player, std::array<bool, AREA>& visited) const {
-        std::vector<int> stack = {start_index};
-        visited[start_index] = true;
 
-        while (!stack.empty()) {
-            int current = stack.back();
-            stack.pop_back();
-
-            for (int neighbor : getNeighbors(current)) {
-                if (board[neighbor] == EMPTY) return true;
-                if (board[neighbor] == player && !visited[neighbor]) {
-                    visited[neighbor] = true;
-                    stack.push_back(neighbor);
-                }
-            }
-        }
-        return false;
-    }
 
     int removeGroup(int start_index, int8_t player) {
         std::vector<int> stack = {start_index};
@@ -85,6 +56,50 @@ public:
     }
 
     Board(const Board& other) = default;
+
+
+    int getStone(int index) const {
+        return index >= 1 && index <= 81 ? board[index] : 0;
+    }
+
+    std::vector<int> getNeighbors(int index) const {
+        std::vector<int> neighbors;
+        neighbors.reserve(4);
+        int x = index % SIZE;
+        int y = index / SIZE;
+        if (x > 0) neighbors.push_back(index - 1);
+        if (x < SIZE - 1) neighbors.push_back(index + 1);
+        if (y > 0) neighbors.push_back(index - SIZE);
+        if (y < SIZE - 1) neighbors.push_back(index + SIZE);
+        return neighbors;
+    }
+
+
+    // Pomocná metoda pro hledání svobod a spojených kamenů (Flood-fill) BFS
+    bool hasLiberties(int start_index, int8_t player, std::array<bool, AREA>& visited) const {
+        std::vector<int> stack = {start_index};
+        visited[start_index] = true;
+
+        while (!stack.empty()) {
+            int current = stack.back();
+            stack.pop_back();
+
+            for (int neighbor : getNeighbors(current)) {
+                if (board[neighbor] == EMPTY) return true;
+                if (board[neighbor] == player && !visited[neighbor]) {
+                    visited[neighbor] = true;
+                    stack.push_back(neighbor);
+                }
+            }
+        }
+        return false;
+    }
+
+    int empty_spots() const {
+        int counter = 0;
+        for (const auto & cell : board) if (cell == EMPTY) counter ++;
+        return counter;
+    }
 
 
     bool isLegal(int move, int8_t player) const {
@@ -271,7 +286,7 @@ public:
         }
     }
 
-    std::vector<int> getNonEyeMoves(int color){
+    std::vector<int> getNonEyeMoves(int color) const{
         std::vector<int> moves = getLegalMoves(color); 
         std::vector<int> no_eye_moves;
         for (const auto & move : moves) if (!isEye(move, color)) no_eye_moves.push_back(move);
