@@ -1,3 +1,4 @@
 /engines
 /logs
+/data
 *.o

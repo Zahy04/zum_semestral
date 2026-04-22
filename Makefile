@@ -1,5 +1,5 @@
 # Název výsledného programu
-TARGET = engines/montecarlo3.exe
+TARGET = engines/montecarlo3.1.exe
 
 # Kompilátor a příznaky
 CXX = x86_64-w64-mingw32-g++

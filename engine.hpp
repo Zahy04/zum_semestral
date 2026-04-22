@@ -121,7 +121,7 @@ public:
         return success;
     }
 
-int playRandomRollout(Board simulation_board, int current_color) {
+double playRandomRollout(Board simulation_board, int current_color) {
         int passes = 0;
         int moves_played = 0;
         const int MAX_MOVES = 20;
@@ -171,9 +171,7 @@ int playRandomRollout(Board simulation_board, int current_color) {
 
         final_score -= 6.5;
 
-        if (final_score > 0) return 1;
-        if (final_score < 0) return -1;
-        return 0;
+        return std::tanh(0.05f * final_score);
     }
 
     int MCTS(Board actual_board, int color, int iter_count){
@@ -201,18 +199,15 @@ int playRandomRollout(Board simulation_board, int current_color) {
 
             // 3. SIMULATION
 
-            int result_color = playRandomRollout(simulation_board, -current->color);
+            double result = playRandomRollout(simulation_board, -current->color) * current->color;
+
 
             // 4. BACK PROPAGATION
             while (current != nullptr){ 
                 current->visits += 1;
-                
-                if (result_color == 0) {
-                    current->wins += 0.5f;
-                } else if (current->color == result_color) {
-                    current->wins += 1.0f;
-                }
-                
+                current->wins += (result + 1) / 2;
+
+
                 current = current->parent;
             }
         }
