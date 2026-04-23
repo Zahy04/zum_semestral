@@ -51,8 +51,8 @@ public:
             return quickScore(a) > quickScore(b);
         });
 
-        if (next_moves.size() > 20) {
-            next_moves.resize(20); 
+        if (next_moves.size() > 25) {
+            next_moves.resize(25); 
         }
         if (isMaximizingPlayer) {
             double best_val = -std::numeric_limits<double>::infinity();
@@ -90,8 +90,8 @@ public:
     }
     int calculateDynamicDepth(int empty_spots) {
         if (empty_spots == 0) return 1; 
-        // 81*80*79* = 512000
-        float target_nodes = 20 * 512000.0f;
+        if (empty_spots == 1) return 1;
+        float target_nodes = 1.0f * 81*80*79*78*77;
         // calculated_depth log(512000, n)
         float calculated_depth = std::log(target_nodes) / std::log(empty_spots);
         int depth = int(calculated_depth);
@@ -124,6 +124,8 @@ public:
         for (const auto& sm : scored_moves) {
             no_eye_moves.push_back(sm.first);
         }
+
+        if (no_eye_moves.size() > 25) no_eye_moves.resize(25); 
 
         int bestMoveIndex = -1;
         double bestEval = -std::numeric_limits<double>::infinity();

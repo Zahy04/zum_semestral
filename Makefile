@@ -1,5 +1,5 @@
 # Název výsledného programu
-TARGET = engines/minmaxDynamic.exe
+TARGET = engines/GammaGo.exe
 
 # Kompilátor a příznaky
 CXX = x86_64-w64-mingw32-g++
